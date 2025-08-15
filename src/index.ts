@@ -320,7 +320,22 @@ export const Z = {
         return this.optional().nullable();
       }
       static array() {
-        return new ZodArray(this as any);
+        return z.array(
+          z
+            .unknown()
+            .superRefine((value, ctx) => {
+              const { error } = this._schema.safeParse(value);
+
+              if (error) {
+                error.issues.forEach((issue) => {
+                  ctx.addIssue({
+                    ...issue,
+                  });
+                });
+              }
+            })
+            .transform((value) => this.parse(value))
+        );
       }
       static promise() {
         return new ZodPromise(this as any);
